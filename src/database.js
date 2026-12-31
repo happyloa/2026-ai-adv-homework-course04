@@ -80,18 +80,12 @@ function initializeDatabase() {
     );
   `);
 
-  // Migration: add merchant_trade_no column for ECPay integration
-  try {
-    db.exec(`ALTER TABLE orders ADD COLUMN merchant_trade_no TEXT`);
-  } catch (e) {
-    // Column already exists, ignore
-  }
-
-  // Migration: add shipping snapshot columns without changing legacy order totals.
+  // Migration: add columns introduced after the first release without changing legacy order totals.
   const orderColumns = new Set(
     db.prepare('PRAGMA table_info(orders)').all().map(column => column.name)
   );
-  const shippingColumns = [
+  const addedColumns = [
+    ['merchant_trade_no', 'TEXT'], // ECPay integration
     ['subtotal', 'INTEGER NOT NULL DEFAULT 0'],
     ['shipping_fee', 'INTEGER NOT NULL DEFAULT 0'],
     ['shipping_method', "TEXT NOT NULL DEFAULT 'home_delivery'"],
@@ -99,7 +93,7 @@ function initializeDatabase() {
     ['is_express', 'INTEGER NOT NULL DEFAULT 0']
   ];
 
-  for (const [column, definition] of shippingColumns) {
+  for (const [column, definition] of addedColumns) {
     if (!orderColumns.has(column)) {
       db.exec(`ALTER TABLE orders ADD COLUMN ${column} ${definition}`);
     }

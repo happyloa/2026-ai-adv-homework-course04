@@ -340,6 +340,16 @@ describe('Order checkout integration flow', () => {
     )).toBe(true);
   });
 
+  it('waives the base shipping fee when the subtotal is exactly the free-shipping threshold', async () => {
+    const product = createProduct({ price: 750, stock: 5 });
+    const { order } = await createPendingOrder(product, 'free-shipping@example.com');
+
+    // ORDER_PAYLOAD includes the remote area (200) and express (250) surcharges
+    expect(order.subtotal).toBe(1500);
+    expect(order.shipping_fee).toBe(450);
+    expect(order.total_amount).toBe(1950);
+  });
+
   it('marks the order paid after a successful mocked QueryTradeInfo response', async () => {
     const { token, order } = await createPendingOrder(primaryProduct, 'ecpay-paid@example.com');
     const fetchMock = vi.fn().mockResolvedValue({
@@ -426,6 +436,16 @@ describe('Order checkout integration flow', () => {
     const forgedResponses = [
       // Tampered signature
       `MerchantID=${ECPAY_CONFIG.merchantId}&MerchantTradeNo=${merchantTradeNo}&TradeAmt=${order.total_amount}&TradeStatus=1&CheckMacValue=${'0'.repeat(64)}`,
+      // Signature missing or empty
+      `MerchantID=${ECPAY_CONFIG.merchantId}&MerchantTradeNo=${merchantTradeNo}&TradeAmt=${order.total_amount}&TradeStatus=1`,
+      `MerchantID=${ECPAY_CONFIG.merchantId}&MerchantTradeNo=${merchantTradeNo}&TradeAmt=${order.total_amount}&TradeStatus=1&CheckMacValue=`,
+      // Valid signature but for another trade
+      signedTradeInfo({
+        MerchantID: ECPAY_CONFIG.merchantId,
+        MerchantTradeNo: 'ORD20260101OTHER',
+        TradeAmt: String(order.total_amount),
+        TradeStatus: '1'
+      }),
       // Valid signature but a different amount
       signedTradeInfo({
         MerchantID: ECPAY_CONFIG.merchantId,

@@ -80,8 +80,8 @@ npm run postman
 | `npm run dev:css` | Tailwind CSS watch 模式 |
 | `npm run css:build` | 編譯並壓縮 CSS |
 | `npm run test` | 同 `npm run test:unit` |
-| `npm run test:unit` | 執行單元與 API 測試（55 項） |
-| `npm run test:integration` | 執行結帳、DB、庫存、回滾與綠界整合測試（10 項） |
+| `npm run test:unit` | 執行單元與 API 測試（61 項） |
+| `npm run test:integration` | 執行結帳、DB、庫存、回滾與綠界整合測試（11 項） |
 | `npm run test:e2e` | 對已啟動的 3001 服務執行綠界網路 ATM 實測（1 項） |
 | `npm run test:acceptance` | 第四場 3 個 Issue 的驗收測試；可加檔名篩選，如 `npm run test:acceptance -- coupon` |
 | `npm run openapi` | 生成 openapi.json |
@@ -104,5 +104,6 @@ Vitest 與 Integration Test 皆使用記憶體 SQLite，不會修改專案根目
 | [FEATURES.md](./FEATURES.md) | 功能列表與完成狀態（含行為描述） |
 | [TESTING.md](./TESTING.md) | 測試規範與指南 |
 | [CHANGELOG.md](./CHANGELOG.md) | 更新日誌 |
+| [ai-review.md](./ai-review.md) | AI Code Review 報告 |
 | [plans/](./plans/) | 開發計畫目錄 |
 | [plans/archive/](./plans/archive/) | 已完成計畫歸檔 |

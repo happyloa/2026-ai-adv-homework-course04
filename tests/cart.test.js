@@ -110,6 +110,61 @@ describe('Cart API', () => {
     }
   });
 
+  it('should reject invalid quantity when updating a cart item', async () => {
+    const guestSessionId = 'patch-invalid-' + Date.now();
+    const added = await request(app)
+      .post('/api/cart')
+      .set('X-Session-Id', guestSessionId)
+      .send({ productId, quantity: 2 });
+
+    for (const quantity of [0, -1, 0.5, null, '', '3abc', [5], true]) {
+      const res = await request(app)
+        .patch(`/api/cart/${added.body.data.id}`)
+        .set('X-Session-Id', guestSessionId)
+        .send({ quantity });
+
+      expect(res.status, `quantity: ${JSON.stringify(quantity)}`).toBe(400);
+      expect(res.body).toHaveProperty('data', null);
+      expect(res.body).toHaveProperty('error', 'VALIDATION_ERROR');
+    }
+
+    // Rejected updates must not change the stored quantity
+    const cart = await request(app).get('/api/cart').set('X-Session-Id', guestSessionId);
+    expect(cart.body.data.items[0].quantity).toBe(2);
+  });
+
+  it('should reject updating a cart item beyond the stock', async () => {
+    const guestSessionId = 'patch-stock-' + Date.now();
+    const added = await request(app)
+      .post('/api/cart')
+      .set('X-Session-Id', guestSessionId)
+      .send({ productId, quantity: 1 });
+
+    const res = await request(app)
+      .patch(`/api/cart/${added.body.data.id}`)
+      .set('X-Session-Id', guestSessionId)
+      .send({ quantity: 100000 });
+
+    expect(res.status).toBe(400);
+    expect(res.body).toHaveProperty('error', 'STOCK_INSUFFICIENT');
+  });
+
+  it('should not update or remove a cart item owned by another session', async () => {
+    const ownerSessionId = 'cart-owner-' + Date.now();
+    const added = await request(app)
+      .post('/api/cart')
+      .set('X-Session-Id', ownerSessionId)
+      .send({ productId, quantity: 1 });
+    const url = `/api/cart/${added.body.data.id}`;
+
+    const patched = await request(app)
+      .patch(url).set('X-Session-Id', 'someone-else').send({ quantity: 2 });
+    const removed = await request(app).delete(url).set('X-Session-Id', 'someone-else');
+
+    expect(patched.status).toBe(404);
+    expect(removed.status).toBe(404);
+  });
+
   it('should merge the guest cart into the member cart on login', async () => {
     const guestSessionId = 'merge-login-' + Date.now();
     const email = `merge-${Date.now()}@example.com`;

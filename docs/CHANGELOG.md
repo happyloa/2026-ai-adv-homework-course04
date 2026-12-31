@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### Added
+- 新增 `.claude/agents/` 的 `code-reviewer`、`security-reviewer`、`test-runner` 三個 SubAgent
+- 新增 `docs/ai-review.md` AI Code Review 報告
+- 補上 6 項 Unit/API 測試與 1 項 Integration 測試，涵蓋訂單擁有權、購物車數量、配送欄位與免運邊界
+
 ### Changed
 - 抽出 `src/services/orderService.js`（訂單查詢、序列化與建單 transaction）與 `src/services/paymentService.js`（QueryTradeInfo 結果判斷與付款狀態更新）
 - 新增 `src/utils/validators.js` 統一路由輸入驗證；Shipping 模組改以規則表描述，單元測試改為 table-driven
@@ -11,6 +16,12 @@
 - `scripts/generate-postman.js` 產生結果固定，同一份 OpenAPI 重跑不再出現亂數差異
 
 ### Fixed
+- `GET /api/orders/:id` 只能查詢本人的訂單，他人訂單回 404，修正會員可讀取他人收件資料的問題
+- 綠界付款查詢的回應缺少 CheckMacValue 時一律視為驗證失敗，不再略過簽章檢查
+- 商品小計剛好 1,500 元時免基本運費，並恢復被略過的邊界測試
+- `PATCH /api/cart/:itemId` 的 `quantity` 改為嚴格正整數驗證；小數、0、負數與非數字回 400
+- 模擬付款的 `action` 不再接受物件原型屬性與陣列
+- `merchant_trade_no` 的 migration 改為先檢查欄位，不再忽略其他錯誤
 - 修正 macOS 上 Vitest 測試隨機失敗（401、200 或逾時）：supertest 自開的臨時伺服器綁在 `::`、卻連到 `127.0.0.1`，可能連到同埠的其他程式。新增 `tests/setup/testServer.js` 先在 `127.0.0.1` 開好伺服器，Unit、Integration 與驗收測試皆改用它
 
 ## [1.2.0] - 2026-10-06

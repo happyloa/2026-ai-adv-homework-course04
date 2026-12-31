@@ -250,6 +250,10 @@ router.post('/', (req, res) => {
  *                             type: integer
  *                           shipping_method:
  *                             type: string
+ *                           is_remote_area:
+ *                             type: boolean
+ *                           is_express:
+ *                             type: boolean
  *                           total_amount:
  *                             type: integer
  *                           status:
@@ -345,10 +349,10 @@ router.get('/', (req, res) => {
  *                 message:
  *                   type: string
  *       404:
- *         description: 訂單不存在
+ *         description: 訂單不存在或非本人所有
  */
 router.get('/:id', (req, res) => {
-  const order = findOrderById(req.params.id);
+  const order = findOrderForUser(req.params.id, req.user.userId);
 
   if (!order) {
     return res.status(404).json({ data: null, error: 'NOT_FOUND', message: '訂單不存在' });
@@ -435,7 +439,7 @@ router.patch('/:id/pay', testEnvOnly, (req, res) => {
   const userId = req.user.userId;
 
   const actionMap = { success: 'paid', fail: 'failed' };
-  if (!action || !actionMap[action]) {
+  if (typeof action !== 'string' || !Object.hasOwn(actionMap, action)) {
     return res.status(400).json({
       data: null,
       error: 'VALIDATION_ERROR',

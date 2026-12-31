@@ -77,7 +77,7 @@ describe('Orders API', () => {
 
     expect(res.status).toBe(400);
     expect(res.body).toHaveProperty('data', null);
-    expect(res.body).toHaveProperty('error');
+    expect(res.body).toHaveProperty('error', 'CART_EMPTY');
   });
 
   it('should fail to create order without auth', async () => {
@@ -137,6 +137,61 @@ describe('Orders API', () => {
     expect(res.status).toBe(404);
     expect(res.body).toHaveProperty('data', null);
     expect(res.body).toHaveProperty('error');
+  });
+
+  it("should return 404 for another member's order", async () => {
+    const { token: otherToken } = await registerUser();
+    const asOther = req => req.set('Authorization', `Bearer ${otherToken}`);
+
+    const responses = [
+      await asOther(request(app).get(`/api/orders/${orderId}`)),
+      await asOther(request(app).patch(`/api/orders/${orderId}/pay`)).send({ action: 'success' }),
+      await asOther(request(app).post(`/api/orders/${orderId}/check-payment`))
+    ];
+
+    for (const res of responses) {
+      expect(res.status).toBe(404);
+      expect(res.body).toHaveProperty('data', null);
+      expect(res.body).toHaveProperty('error', 'NOT_FOUND');
+    }
+  });
+
+  it('should reject invalid delivery options', async () => {
+    const valid = {
+      recipientName: '測試收件人',
+      recipientEmail: 'recipient@example.com',
+      recipientAddress: '台北市測試路 123 號',
+      shippingMethod: 'home_delivery',
+      isRemoteArea: false,
+      isExpress: false,
+    };
+
+    for (const invalid of [
+      { recipientEmail: 'not-an-email' },
+      { shippingMethod: 'drone' },
+      { isRemoteArea: 'false' },
+      { isExpress: 1 },
+    ]) {
+      const res = await request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ ...valid, ...invalid });
+
+      expect(res.status, JSON.stringify(invalid)).toBe(400);
+      expect(res.body).toHaveProperty('error', 'VALIDATION_ERROR');
+    }
+  });
+
+  it('should reject invalid mock payment actions', async () => {
+    for (const action of ['constructor', ['success'], 'paid', undefined]) {
+      const res = await request(app)
+        .patch(`/api/orders/${orderId}/pay`)
+        .set('Authorization', `Bearer ${userToken}`)
+        .send({ action });
+
+      expect(res.status, JSON.stringify(action)).toBe(400);
+      expect(res.body).toHaveProperty('error', 'VALIDATION_ERROR');
+    }
   });
 
   it('should reject non-string recipient fields', async () => {
