@@ -2,7 +2,9 @@
 
 每輪依序判斷，做完一件事就結束本輪。只看自己開的 open Issue（`gh issue list --author @me --state open`）。
 
-1. 有 `in-progress`：上一輪沒有正常結束，在 Issue 留言說明，把標籤改為 `needs-human`
+1. 有 `in-progress`：
+   - 本 session 仍在處理（SubAgent 還在背景執行，或剛收到結果）：不算異常，接續未完成的步驟；若只能等待就結束本輪，不變更標籤
+   - 否則代表上一輪沒有正常結束：在 Issue 留言說明，把標籤改為 `needs-human`
 2. 有 `in-review`：用 `gh pr checks <PR 編號>` 查 PR 的 CI
    - 失敗：用 `gh run view <run id> --log-failed` 取得 log，交給 `test-runner` 分析，修正後推送到同一個分支
    - 執行中或已通過：等待人工合併，本輪不領新的 Issue
