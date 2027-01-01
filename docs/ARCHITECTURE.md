@@ -111,7 +111,7 @@
     │   ├── cancel-order.test.js     # Issue B：取消未付款訂單並回補庫存
     │   └── order-filter.test.js     # Issue C：我的訂單篩選與分頁
     ├── shipping.test.js            # Shipping 模組單元測試（13 項）
-    ├── coupon.test.js              # Coupon 模組單元測試（22 項）
+    ├── coupon.test.js              # Coupon 模組單元測試（21 項）
     ├── auth.test.js                # 認證 API 測試
     ├── products.test.js            # 商品 API 測試
     ├── cart.test.js                # 購物車 API 測試
@@ -266,6 +266,7 @@ server.js
 |--------|------------|------|
 | `VALIDATION_ERROR` | 400 | 缺少必填欄位、格式不正確、數值超出範圍 |
 | `STOCK_INSUFFICIENT` | 400 | 庫存不足 |
+| `COUPON_INVALID` | 400 | 優惠碼無效、已失效或未達門檻 |
 | `CART_EMPTY` | 400 | 購物車為空，無法建立訂單 |
 | `INVALID_STATUS` | 400 | 訂單狀態不允許此操作（如非 pending 訂單嘗試付款） |
 | `UNAUTHORIZED` | 401 | 未登入、Token 無效或已過期、使用者不存在 |

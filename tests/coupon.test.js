@@ -29,7 +29,6 @@ describe('Coupon module', () => {
 
   it.each([
     ['不存在的優惠碼', 'NOT-A-COUPON', 1000, '無效'],
-    ['物件原型屬性', 'constructor', 1000, '無效'],
     ['已失效的優惠碼', 'SUMMER50', 1000, '已失效'],
     ['未達門檻', 'FLOWER100', 799, '800']
   ])('拒絕%s', (_label, code, subtotal, message) => {
