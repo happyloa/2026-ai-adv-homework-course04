@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 ### Added
+- `GET /api/orders` 支援 `status`、`page`、`limit`，回應新增 `pagination`；無效參數回 400（#3）
+- 「我的訂單」頁超過 10 筆時顯示頁碼
 - 結帳優惠碼：新增 `src/utils/coupon.js`，`POST /api/orders` 可傳入 `couponCode`；訂單新增 `discount`、`coupon_code` 欄位，免運門檻改以折扣後小計判斷（#1）
 - 訂單詳情頁與後台訂單詳情在使用優惠碼時顯示折扣金額
 - 新增 `.claude/agents/` 的 `code-reviewer`、`security-reviewer`、`test-runner` 三個 SubAgent
@@ -12,6 +14,7 @@
 - 補上 6 項 Unit/API 測試與 1 項 Integration 測試，涵蓋訂單擁有權、購物車數量、配送欄位與免運邊界
 
 ### Changed
+- `GET /api/orders` 預設只回傳最新 10 筆，不再一次回傳全部訂單（#3）
 - 抽出 `src/services/orderService.js`（訂單查詢、序列化與建單 transaction）與 `src/services/paymentService.js`（QueryTradeInfo 結果判斷與付款狀態更新）
 - 新增 `src/utils/validators.js` 統一路由輸入驗證；Shipping 模組改以規則表描述，單元測試改為 table-driven
 - `postman_collection.json` 不進版控（列入 `.gitignore`），需要時以 `npm run postman` 產生；路由變更後只需以 `npm run openapi` 同步 `openapi.json`。`docs/TESTING.md` 補上產生與匯入步驟

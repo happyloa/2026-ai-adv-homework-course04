@@ -5,6 +5,7 @@ createApp({
     if (!Auth.requireAuth()) return {};
 
     const orders = ref([]);
+    const pagination = ref({ total: 0, page: 1, limit: 10, totalPages: 0 });
     const loading = ref(true);
 
     const statusMap = {
@@ -13,17 +14,23 @@ createApp({
       failed: { label: '付款失敗', cls: 'bg-red-100 text-red-600' },
     };
 
-    onMounted(async function () {
+    async function loadOrders(page) {
+      loading.value = true;
       try {
-        const res = await apiFetch('/api/orders');
+        const res = await apiFetch('/api/orders?page=' + page + '&limit=10');
         orders.value = res.data.orders;
+        pagination.value = res.data.pagination;
       } catch (e) {
-        orders.value = [];
+        Notification.show('載入訂單失敗', 'error');
       } finally {
         loading.value = false;
       }
+    }
+
+    onMounted(function () {
+      loadOrders(1);
     });
 
-    return { orders, loading, statusMap, formatDate };
+    return { orders, pagination, loading, statusMap, loadOrders, formatDate };
   }
 }).mount('#app');

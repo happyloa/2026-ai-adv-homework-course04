@@ -13,7 +13,7 @@
 ## 執行指令
 
 ```bash
-# 單元與 API 測試（8 個檔案、82 項測試）
+# 單元與 API 測試（9 個檔案、106 項測試）
 npm run test:unit
 
 # 結帳、訂單、DB、庫存、回滾與綠界整合測試（14 項測試）
@@ -140,6 +140,7 @@ Integration Test 中有兩層防護：
 | `tests/auth.test.js` | 註冊、登入、重複 Email、個人資料、非字串欄位、JSON 格式錯誤 |
 | `tests/products.test.js` | 商品列表、分頁、詳情與 404 |
 | `tests/cart.test.js` | 訪客/會員購物車 CRUD、新增與修改的數量驗證、庫存上限、擁有者檢查、登入/註冊時合併訪客購物車（含庫存上限） |
+| `tests/orderList.test.js` | 訂單列表的狀態篩選、分頁、筆數上限、排序、無效參數與會員隔離 |
 | `tests/orders.test.js` | 建單、配送費、配送欄位驗證、查詢與認證、他人訂單 404、模擬付款僅限測試環境 |
 | `tests/adminProducts.test.js` | 後台商品 CRUD 與權限、刪除仍在購物車中的商品、名稱驗證 |
 | `tests/adminOrders.test.js` | 後台訂單列表、詳情與篩選 |
