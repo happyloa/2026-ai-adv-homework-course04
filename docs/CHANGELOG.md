@@ -5,6 +5,8 @@
 ## [Unreleased]
 
 ### Added
+- 結帳優惠碼：新增 `src/utils/coupon.js`，`POST /api/orders` 可傳入 `couponCode`；訂單新增 `discount`、`coupon_code` 欄位，免運門檻改以折扣後小計判斷（#1）
+- 訂單詳情頁與後台訂單詳情在使用優惠碼時顯示折扣金額
 - 新增 `.claude/agents/` 的 `code-reviewer`、`security-reviewer`、`test-runner` 三個 SubAgent
 - 新增 `docs/ai-review.md` AI Code Review 報告
 - 補上 6 項 Unit/API 測試與 1 項 Integration 測試，涵蓋訂單擁有權、購物車數量、配送欄位與免運邊界

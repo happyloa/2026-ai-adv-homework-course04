@@ -350,6 +350,86 @@ describe('Order checkout integration flow', () => {
     expect(order.total_amount).toBe(1950);
   });
 
+  it('persists the coupon snapshot and sends the discounted total to ECPay', async () => {
+    const { token } = await registerMember('coupon@example.com');
+    await addProductToCart(token, primaryProduct.id, 2);
+
+    const response = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...ORDER_PAYLOAD, couponCode: 'spring10' });
+
+    expectEnvelope(response, 201);
+    // 1400 - 140 + (60 + 200 + 250)
+    const amounts = { subtotal: 1400, discount: 140, coupon_code: 'SPRING10', shipping_fee: 510, total_amount: 1770 };
+    expect(response.body.data).toMatchObject(amounts);
+
+    const { id } = response.body.data;
+    expect(db.prepare('SELECT * FROM orders WHERE id = ?').get(id)).toMatchObject(amounts);
+
+    const paymentPage = await request(app).get(`/ecpay/payment/${id}`);
+    expect(parseHiddenInputs(paymentPage.text).TotalAmount).toBe('1770');
+  });
+
+  it('decides free shipping by the discounted subtotal', async () => {
+    const cases = [
+      // 1550 - 100 = 1450, below the 1500 threshold
+      { price: 1550, shipping_fee: 120, total_amount: 1570 },
+      // 1600 - 100 = 1500, exactly the threshold
+      { price: 1600, shipping_fee: 0, total_amount: 1500 }
+    ];
+
+    for (const { price, ...amounts } of cases) {
+      const product = createProduct({ price, stock: 1 });
+      const { token } = await registerMember(`coupon-shipping-${price}@example.com`);
+      await addProductToCart(token, product.id, 1);
+
+      const created = await request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          ...ORDER_PAYLOAD,
+          shippingMethod: 'home_delivery',
+          isRemoteArea: false,
+          isExpress: false,
+          couponCode: 'FLOWER100'
+        });
+      expectEnvelope(created, 201);
+
+      const detail = await request(app)
+        .get(`/api/orders/${created.body.data.id}`)
+        .set('Authorization', `Bearer ${token}`);
+      expectEnvelope(detail, 200);
+      expect(detail.body.data).toMatchObject({
+        subtotal: price,
+        discount: 100,
+        coupon_code: 'FLOWER100',
+        ...amounts
+      });
+    }
+  });
+
+  it('changes nothing when the coupon cannot be used', async () => {
+    const { token } = await registerMember('coupon-invalid@example.com');
+    await addProductToCart(token, primaryProduct.id, 1);
+
+    // Subtotal 700 is below the FLOWER100 threshold
+    for (const couponCode of ['FLOWER100', 'SUMMER50', 'UNKNOWN']) {
+      const response = await request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...ORDER_PAYLOAD, couponCode });
+
+      expectEnvelope(response, 400);
+      expect(response.body.data).toBeNull();
+      expect(response.body.error).toBe('COUPON_INVALID');
+    }
+
+    expect(db.prepare('SELECT COUNT(*) AS count FROM orders').get().count).toBe(0);
+    expect(db.prepare('SELECT stock FROM products WHERE id = ?').get(primaryProduct.id).stock).toBe(10);
+    expect(db.prepare('SELECT SUM(quantity) AS quantity FROM cart_items').get().quantity).toBe(1);
+  });
+
   it('marks the order paid after a successful mocked QueryTradeInfo response', async () => {
     const { token, order } = await createPendingOrder(primaryProduct, 'ecpay-paid@example.com');
     const fetchMock = vi.fn().mockResolvedValue({

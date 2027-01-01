@@ -13,10 +13,10 @@
 ## 執行指令
 
 ```bash
-# 單元與 API 測試（7 個檔案、61 項測試）
+# 單元與 API 測試（8 個檔案、82 項測試）
 npm run test:unit
 
-# 結帳、訂單、DB、庫存、回滾與綠界整合測試（11 項測試）
+# 結帳、訂單、DB、庫存、回滾與綠界整合測試（14 項測試）
 npm run test:integration
 
 # 已另行啟動 http://localhost:3001 後，執行真實付款 E2E
@@ -136,6 +136,7 @@ Integration Test 中有兩層防護：
 | 檔案 | 範圍 |
 |------|------|
 | `tests/shipping.test.js` | Shipping 純函式、門檻與附加費 |
+| `tests/coupon.test.js` | Coupon 純函式、折扣計算、上限、門檻、大小寫與無效優惠碼 |
 | `tests/auth.test.js` | 註冊、登入、重複 Email、個人資料、非字串欄位、JSON 格式錯誤 |
 | `tests/products.test.js` | 商品列表、分頁、詳情與 404 |
 | `tests/cart.test.js` | 訪客/會員購物車 CRUD、新增與修改的數量驗證、庫存上限、擁有者檢查、登入/註冊時合併訪客購物車（含庫存上限） |
@@ -161,6 +162,7 @@ Integration Test 中有兩層防護：
 | transaction 回滾 | 臨時 SQLite trigger 使第二筆品項寫入失敗，驗證訂單/品項/庫存/購物車全數回滾 |
 | ECPay AIO 表單 | staging action、MerchantTradeNo、TotalAmount、ItemName、URL 與 CheckMacValue |
 | QueryTradeInfo | mock 已付（附有效 CheckMacValue）、未付、HTTP 錯誤；驗證 API 與 DB 狀態 |
+| 優惠碼 | 折扣與優惠碼寫入 DB，綠界 TotalAmount 為折扣後總額；免運門檻以折扣後小計判斷；無法使用時訂單、庫存與購物車不變 |
 | 免運邊界 | 小計剛好 1,500 元時免基本運費，仍收附加費 |
 | QueryTradeInfo 驗證 | 簽章遭竄改、缺少簽章、交易編號不符、金額不符的「已付」回應皆回 500，訂單維持 pending |
 

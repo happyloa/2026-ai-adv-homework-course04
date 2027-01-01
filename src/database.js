@@ -58,6 +58,8 @@ function initializeDatabase() {
       recipient_email TEXT NOT NULL,
       recipient_address TEXT NOT NULL,
       subtotal INTEGER NOT NULL,
+      discount INTEGER NOT NULL DEFAULT 0,
+      coupon_code TEXT,
       shipping_fee INTEGER NOT NULL DEFAULT 0,
       shipping_method TEXT NOT NULL DEFAULT 'home_delivery',
       is_remote_area INTEGER NOT NULL DEFAULT 0,
@@ -90,7 +92,9 @@ function initializeDatabase() {
     ['shipping_fee', 'INTEGER NOT NULL DEFAULT 0'],
     ['shipping_method', "TEXT NOT NULL DEFAULT 'home_delivery'"],
     ['is_remote_area', 'INTEGER NOT NULL DEFAULT 0'],
-    ['is_express', 'INTEGER NOT NULL DEFAULT 0']
+    ['is_express', 'INTEGER NOT NULL DEFAULT 0'],
+    ['discount', 'INTEGER NOT NULL DEFAULT 0'],
+    ['coupon_code', 'TEXT']
   ];
 
   for (const [column, definition] of addedColumns) {

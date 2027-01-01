@@ -245,6 +245,11 @@
                   },
                   "isExpress": {
                     "type": "boolean"
+                  },
+                  "couponCode": {
+                    "type": "string",
+                    "nullable": true,
+                    "description": "優惠碼（選填，不分大小寫，每張訂單最多 1 組）"
                   }
                 }
               }
@@ -271,6 +276,14 @@
                         "subtotal": {
                           "type": "integer"
                         },
+                        "discount": {
+                          "type": "integer",
+                          "description": "優惠碼折扣金額，未使用時為 0"
+                        },
+                        "coupon_code": {
+                          "type": "string",
+                          "nullable": true
+                        },
                         "shipping_fee": {
                           "type": "integer"
                         },
@@ -288,7 +301,8 @@
                           "type": "boolean"
                         },
                         "total_amount": {
-                          "type": "integer"
+                          "type": "integer",
+                          "description": "商品小計 - 折扣 + 運費"
                         },
                         "status": {
                           "type": "string"
@@ -328,7 +342,7 @@
             }
           },
           "400": {
-            "description": "購物車為空或庫存不足或收件資訊缺失"
+            "description": "購物車為空、庫存不足、收件資訊缺失，或優惠碼無法使用（COUPON_INVALID）"
           }
         }
       },
@@ -457,6 +471,13 @@
                         },
                         "subtotal": {
                           "type": "integer"
+                        },
+                        "discount": {
+                          "type": "integer"
+                        },
+                        "coupon_code": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "shipping_fee": {
                           "type": "integer"
@@ -1635,6 +1656,13 @@
                               "subtotal": {
                                 "type": "integer"
                               },
+                              "discount": {
+                                "type": "integer"
+                              },
+                              "coupon_code": {
+                                "type": "string",
+                                "nullable": true
+                              },
                               "shipping_fee": {
                                 "type": "integer"
                               },
@@ -1739,6 +1767,13 @@
                         },
                         "subtotal": {
                           "type": "integer"
+                        },
+                        "discount": {
+                          "type": "integer"
+                        },
+                        "coupon_code": {
+                          "type": "string",
+                          "nullable": true
                         },
                         "shipping_fee": {
                           "type": "integer"
