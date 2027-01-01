@@ -350,6 +350,48 @@ describe('Order checkout integration flow', () => {
     expect(order.total_amount).toBe(1950);
   });
 
+  it('persists the coupon snapshot and sends the discounted total to ECPay', async () => {
+    const { token } = await registerMember('coupon@example.com');
+    await addProductToCart(token, primaryProduct.id, 2);
+
+    const response = await request(app)
+      .post('/api/orders')
+      .set('Authorization', `Bearer ${token}`)
+      .send({ ...ORDER_PAYLOAD, couponCode: 'spring10' });
+
+    expectEnvelope(response, 201);
+    // 1400 - 140 + (60 + 200 + 250)
+    const amounts = { subtotal: 1400, discount: 140, coupon_code: 'SPRING10', shipping_fee: 510, total_amount: 1770 };
+    expect(response.body.data).toMatchObject(amounts);
+
+    const { id } = response.body.data;
+    expect(db.prepare('SELECT * FROM orders WHERE id = ?').get(id)).toMatchObject(amounts);
+
+    const paymentPage = await request(app).get(`/ecpay/payment/${id}`);
+    expect(parseHiddenInputs(paymentPage.text).TotalAmount).toBe('1770');
+  });
+
+  it('changes nothing when the coupon cannot be used', async () => {
+    const { token } = await registerMember('coupon-invalid@example.com');
+    await addProductToCart(token, primaryProduct.id, 1);
+
+    // Subtotal 700 is below the FLOWER100 threshold
+    for (const couponCode of ['FLOWER100', 'SUMMER50', 'UNKNOWN']) {
+      const response = await request(app)
+        .post('/api/orders')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ ...ORDER_PAYLOAD, couponCode });
+
+      expectEnvelope(response, 400);
+      expect(response.body.data).toBeNull();
+      expect(response.body.error).toBe('COUPON_INVALID');
+    }
+
+    expect(db.prepare('SELECT COUNT(*) AS count FROM orders').get().count).toBe(0);
+    expect(db.prepare('SELECT stock FROM products WHERE id = ?').get(primaryProduct.id).stock).toBe(10);
+    expect(db.prepare('SELECT SUM(quantity) AS quantity FROM cart_items').get().quantity).toBe(1);
+  });
+
   it('marks the order paid after a successful mocked QueryTradeInfo response', async () => {
     const { token, order } = await createPendingOrder(primaryProduct, 'ecpay-paid@example.com');
     const fetchMock = vi.fn().mockResolvedValue({

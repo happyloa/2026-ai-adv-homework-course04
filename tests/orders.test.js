@@ -156,7 +156,7 @@ describe('Orders API', () => {
     }
   });
 
-  it('should reject invalid delivery options', async () => {
+  it('should reject invalid delivery options and coupon types', async () => {
     const valid = {
       recipientName: '測試收件人',
       recipientEmail: 'recipient@example.com',
@@ -171,6 +171,8 @@ describe('Orders API', () => {
       { shippingMethod: 'drone' },
       { isRemoteArea: 'false' },
       { isExpress: 1 },
+      { couponCode: ['FLOWER100'] },
+      { couponCode: 100 },
     ]) {
       const res = await request(app)
         .post('/api/orders')
