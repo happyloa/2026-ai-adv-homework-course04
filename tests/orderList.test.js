@@ -1,4 +1,5 @@
 const { app, request, registerUser, getAdminToken } = require('./setup');
+const db = require('../src/database');
 
 describe('Order list filter and pagination', () => {
   let token;
@@ -73,12 +74,33 @@ describe('Order list filter and pagination', () => {
     expect(pages[2].body.data.pagination).toEqual({ page: 3, limit: 5, total: 12, totalPages: 3 });
   });
 
-  it('should return an empty page beyond the last page', async () => {
-    const res = await list('?page=99');
+  it.each(['99', '99999999999999999999'])('should return an empty page for page=%s', async page => {
+    const res = await list(`?page=${page}`);
 
     expect(res.status).toBe(200);
     expect(res.body.data.orders).toEqual([]);
-    expect(res.body.data.pagination).toMatchObject({ page: 99, total: 12, totalPages: 2 });
+    expect(res.body.data.pagination).toMatchObject({ page: Number(page), total: 12, totalPages: 2 });
+  });
+
+  it('should sort by creation time and return at most 50 orders', async () => {
+    const { token: memberToken, user } = await registerUser();
+    const insert = db.prepare(
+      `INSERT INTO orders (id, order_no, user_id, recipient_name, recipient_email,
+                           recipient_address, subtotal, total_amount, created_at)
+       VALUES (?, ?, ?, '測試收件人', 'recipient@example.com', '台北市', 100, 220, ?)`
+    );
+    // Insert the newest order first, so insertion order is the opposite of creation time
+    const newestFirst = Array.from({ length: 51 }, (_, i) => `${user.id}-${i}`);
+    newestFirst.forEach((id, i) => {
+      insert.run(id, id, user.id, `2026-01-01 00:00:${String(50 - i).padStart(2, '0')}`);
+    });
+
+    const first = await list('?limit=100', memberToken);
+    const second = await list('?limit=100&page=2', memberToken);
+
+    expect(idsOf(first)).toEqual(newestFirst.slice(0, 50));
+    expect(idsOf(second)).toEqual(newestFirst.slice(50));
+    expect(first.body.data.pagination).toEqual({ page: 1, limit: 50, total: 51, totalPages: 2 });
   });
 
   it.each([
@@ -94,7 +116,7 @@ describe('Order list filter and pagination', () => {
     expect(res.body.data.pagination).toEqual({ page: 1, limit: 1, total, totalPages: total });
   });
 
-  it.each([[50, 50], [51, 50], [100, 50]])('should treat limit=%i as %i', async (limit, expected) => {
+  it.each([['50', 50], ['51', 50], ['99999999999999999999', 50]])('should treat limit=%s as %i', async (limit, expected) => {
     const res = await list(`?limit=${limit}`);
 
     expect(res.status).toBe(200);
@@ -103,7 +125,7 @@ describe('Order list filter and pagination', () => {
 
   it.each([
     'status=unknown', 'status=', 'status=paid&status=failed',
-    'page=0', 'page=-1', 'page=1.5', 'page=abc', 'page=', 'page=1&page=2', 'page=99999999999999999999',
+    'page=0', 'page=-1', 'page=1.5', 'page=abc', 'page=', 'page=1&page=2',
     'limit=0', 'limit=-1', 'limit=5x'
   ])('should reject ?%s', async query => {
     const res = await list(`?${query}`);

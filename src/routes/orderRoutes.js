@@ -335,6 +335,8 @@ router.post('/', (req, res) => {
  *                   type: string
  *       400:
  *         description: status 不在允許值內，或 page、limit 不是正整數
+ *       401:
+ *         description: 未登入或 token 無效
  */
 router.get('/', (req, res) => {
   const { status } = req.query;

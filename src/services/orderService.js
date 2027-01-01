@@ -36,12 +36,16 @@ function listOrdersForUser(userId, { status, page, limit }) {
   const params = status ? [userId, status] : [userId];
 
   const { total } = db.prepare(`SELECT COUNT(*) AS total FROM orders ${where}`).get(...params);
+  const offset = (page - 1) * limit;
+  // Skip the query beyond the last page; a huge offset would not fit SQLite's integer range
+  if (offset >= total) return { orders: [], total };
+
   // created_at only has one-second precision, so rowid keeps the page order stable
   const orders = db.prepare(
     `SELECT id, order_no, subtotal, shipping_fee, shipping_method,
             is_remote_area, is_express, total_amount, status, created_at
      FROM orders ${where} ORDER BY created_at DESC, rowid DESC LIMIT ? OFFSET ?`
-  ).all(...params, limit, (page - 1) * limit);
+  ).all(...params, limit, offset);
 
   return { orders, total };
 }
